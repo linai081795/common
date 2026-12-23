@@ -32,7 +32,7 @@ runs:
       if: env.SSH_ACTION == 'true'
       uses: owenthereal/action-upterm@v2
       with:
-        limit-access-to-actor: true
+        wait-timeout-minutes: 60
 
     - name: 生成配置文件和提取机型
       shell: bash
