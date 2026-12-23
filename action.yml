@@ -26,11 +26,13 @@ runs:
       shell: bash
       run: |
         cd $HOME_PATH
-        echo -e "\n\033[33m正在执行：远程make menuconfig\033[0m"
+        echo -e "\n\033[33m连接 Upterm 后执行：cd \"$HOME_PATH\" && make menuconfig，保存配置后输入 exit 继续\033[0m"
 
     - name: SSH远程连接（make menuconfig）
       if: env.SSH_ACTION == 'true'
-      uses: danshui-git/debugger-action@main
+      uses: owenthereal/action-upterm@v2
+      with:
+        limit-access-to-actor: true
 
     - name: 生成配置文件和提取机型
       shell: bash
