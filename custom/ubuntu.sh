@@ -3,42 +3,43 @@
 PWD_DIR="$(pwd)"
 
 function install_mustrelyon(){
+local ubuntu_version
+ubuntu_version=$(. /etc/os-release && printf '%s' "$VERSION_ID") || return
 echo -e "\033[36m开始升级ubuntu插件和安装依赖.....\033[0m"
 # 更新ubuntu源
-apt-get update -y
+apt-get update -y || return
 
 # 升级ubuntu
 apt-get full-upgrade -y
 
 # 安装编译openwrt的依赖
-apt-get install -y ecj fastjar file gettext java-propose-classpath time xsltproc lib32gcc-s1
-apt-get install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
-bzip2 ccache cmake cpio curl device-tree-compiler flex gawk gcc-multilib g++-multilib gettext \
+apt-get install -y ecj fastjar file java-propose-classpath time xsltproc lib32gcc-s1 \
+ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+bzip2 ccache clang cmake cpio curl device-tree-compiler flex gawk gcc-multilib g++-multilib gettext \
 genisoimage git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libfuse-dev libglib2.0-dev \
-libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libpython3-dev \
-libreadline-dev libssl-dev libtool llvm lrzsz msmtp ninja-build p7zip p7zip-full patch pkgconf \
-python2 python3 python3-pip python3-cryptography python3-docutils python3-ply python3-pyelftools python3-requests
-python3-setuptools python3-distutils python3-netifaces qemu-utils rsync scons squashfs-tools subversion swig \
-texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev
+libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
+libreadline-dev libssl-dev libtool llvm lrzsz libnsl-dev msmtp ninja-build p7zip p7zip-full patch pkgconf \
+python3 python3-pip python3-cryptography python3-docutils python3-ply python3-pyelftools python3-requests \
+python3-setuptools python3-netifaces qemu-utils rsync scons squashfs-tools subversion \
+swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd xz-utils zlib1g-dev \
+rename pigz gnupg || return
 
-# alist依赖
-apt-get install -y libfuse-dev
+if [[ "$ubuntu_version" == '22.04' ]]; then
+  apt-get install -y python2 python3-distutils snapd || return
+  snap install jq
+  apt-get install -y $(curl -fsSL https://tinyurl.com/ubuntu2204-make-openwrt)
 
-# N1打包需要的依赖
-apt-get install -y rename pigz clang gnupg snapd
-snap install jq
-apt-get install -y $(curl -fsSL https://tinyurl.com/ubuntu2204-make-openwrt)
-
-# 安装gcc g++
-GCC_VERSION="13"
-add-apt-repository --yes ppa:ubuntu-toolchain-r/test
-apt-get update -y
-apt-get install -y gcc-${GCC_VERSION}
-apt-get install -y g++-${GCC_VERSION}
-update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${GCC_VERSION} 60
-update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-${GCC_VERSION} 60
-update-alternatives --config gcc
-update-alternatives --config g++
+  # Ubuntu 22.04 从 PPA 安装 GCC 13。
+  add-apt-repository --yes ppa:ubuntu-toolchain-r/test
+  apt-get update -y || return
+  apt-get install -y gcc-13 g++-13 || return
+  update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-13 60
+  update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-13 60
+  update-alternatives --config gcc
+  update-alternatives --config g++
+else
+  apt-get install -y jq || return
+fi
 
 cd $TMP_DIR
 # 安装golang
@@ -105,7 +106,9 @@ function update_apt_source(){
 apt-get autoremove -y --purge
 apt-get clean -y
 
-python2.7 --version
+if command -v python2.7 >/dev/null 2>&1; then
+  python2.7 --version
+fi
 python3 --version
 node -v
 yarn -v
@@ -121,12 +124,9 @@ echo -e "\033[32m全部依赖安装完毕!\033[0m"
 function main(){
 	if [[ -n "${BENDI_VERSION}" ]]; then
 		export BENDI_VERSION="1"
-		install_mustrelyon
-		update_apt_source
-	else
-		install_mustrelyon
-		update_apt_source
 	fi
+	install_mustrelyon || return
+	update_apt_source
 }
 
 main
